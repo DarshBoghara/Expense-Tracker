@@ -4,6 +4,17 @@ import { useNavigate } from 'react-router-dom';
 import { LogIn, UserPlus, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 
+/* Turn an API error into a message a normal user can act on */
+const describeError = (err, fallback) => {
+    if (!err.response) {
+        return "Can't reach the server right now. If the app hasn't been used for a while it may be waking up — please wait about 30 seconds and try again.";
+    }
+    if (err.response.status === 503) {
+        return err.response.data?.message || 'The server is temporarily unavailable. Please try again in a minute.';
+    }
+    return err.response.data?.message || fallback;
+};
+
 /* ─── Main Auth Page ────────────────────────────────────────────────────── */
 const Auth = () => {
     const [isLogin, setIsLogin] = useState(true);
@@ -34,11 +45,7 @@ const Auth = () => {
                 setPassword('');
             }
         } catch (err) {
-            if (!err.response) {
-                setError('Network error: Unable to reach the backend server. Is it running?');
-            } else {
-                setError(err.response?.data?.message || 'Authentication failed. Please try again.');
-            }
+            setError(describeError(err, 'Authentication failed. Please try again.'));
         } finally {
             setLoading(false);
         }
@@ -51,11 +58,7 @@ const Auth = () => {
             await googleLogin(credentialResponse.credential);
             navigate('/');
         } catch (err) {
-            if (!err.response) {
-                setError('Network error: Unable to reach the backend server. Is it running?');
-            } else {
-                setError(err.response?.data?.message || 'Google authentication failed.');
-            }
+            setError(describeError(err, 'Google authentication failed.'));
         } finally {
             setLoading(false);
         }

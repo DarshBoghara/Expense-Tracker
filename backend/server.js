@@ -4,6 +4,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const { Server } = require('socket.io');
 const connectDB = require('./config/db');
+const { isDBConnected } = require('./config/db');
 
 dotenv.config();
 connectDB();
@@ -66,6 +67,18 @@ app.use((req, res, next) => {
     next();
 });
 
+// If the database is down, answer API calls right away with a clear message
+// (instead of hanging and timing out)
+app.use('/api', (req, res, next) => {
+    if (!isDBConnected()) {
+        return res.status(503).json({
+            message: 'The server cannot reach its database right now. Please try again in a minute.',
+            code: 'DB_UNAVAILABLE'
+        });
+    }
+    next();
+});
+
 // Routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/users', require('./routes/authRoutes')); // Reusing authRoutes for /users fetch
@@ -78,7 +91,8 @@ app.use('/api/audit-logs', require('./routes/auditRoutes'));
 
 // Health Check Endpoint
 app.get('/health', (req, res) => {
-    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+    const db = isDBConnected() ? 'connected' : 'disconnected';
+    res.status(db === 'connected' ? 200 : 503).json({ status: db === 'connected' ? 'ok' : 'degraded', db, timestamp: new Date().toISOString() });
 });
 
 // Basic testing route
