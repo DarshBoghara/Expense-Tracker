@@ -98,14 +98,14 @@ const AdminConsole = ({ groupId, onClose }) => {
     };
 
     return createPortal(
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-md flex items-center justify-center z-[600] animate-fadeIn p-4 sm:p-6">
-            <div className="bg-white/95 dark:bg-slate-900/95 w-full max-w-7xl h-[95vh] lg:h-[90vh] rounded-3xl shadow-[0_0_80px_-15px_rgba(99,102,241,0.3)] border border-white/20 dark:border-slate-700/50 flex flex-col overflow-hidden animate-scale relative backdrop-blur-xl">
+        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-md flex items-center justify-center z-[600] animate-fadeIn sm:p-6">
+            <div className="bg-white dark:bg-slate-900 sm:bg-white/95 sm:dark:bg-slate-900/95 w-full max-w-7xl h-[100dvh] sm:h-[95vh] lg:h-[90vh] rounded-none sm:rounded-3xl pt-safe sm:pt-0 shadow-[0_0_80px_-15px_rgba(99,102,241,0.3)] border border-white/20 dark:border-slate-700/50 flex flex-col overflow-hidden animate-scale relative backdrop-blur-xl">
                 
                 {/* ─── Premium Header ────────────────────────────────────────── */}
-                <div className="relative p-6 lg:p-8 flex flex-col md:flex-row justify-between items-start md:items-center bg-gradient-to-r from-indigo-50/50 via-white/50 to-purple-50/50 dark:from-slate-800/50 dark:via-slate-900/50 dark:to-indigo-900/20 border-b border-slate-200/50 dark:border-slate-800 flex-shrink-0">
+                <div className="relative p-4 sm:p-6 lg:p-8 flex flex-col md:flex-row justify-between items-start md:items-center bg-gradient-to-r from-indigo-50/50 via-white/50 to-purple-50/50 dark:from-slate-800/50 dark:via-slate-900/50 dark:to-indigo-900/20 border-b border-slate-200/50 dark:border-slate-800 flex-shrink-0">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-teal-400 via-indigo-500 to-purple-600"></div>
                     <div className="flex items-center gap-4">
-                        <div className="relative flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg shadow-indigo-500/30">
+                        <div className="relative flex items-center justify-center w-11 h-11 sm:w-14 sm:h-14 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg shadow-indigo-500/30">
                             <Shield className="w-7 h-7 text-white" />
                             <div className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 rounded-full border-2 border-white dark:border-slate-900">
                                 <div className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-75"></div>
@@ -113,7 +113,7 @@ const AdminConsole = ({ groupId, onClose }) => {
                         </div>
                         <div>
                             <div className="flex items-center gap-3">
-                                <h2 className="text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">Admin Console</h2>
+                                <h2 className="text-xl sm:text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">Admin Console</h2>
                                 <span className="px-3 py-1 rounded-full bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-widest flex items-center border border-emerald-200 dark:border-emerald-500/30">
                                     Live
                                 </span>
@@ -123,7 +123,7 @@ const AdminConsole = ({ groupId, onClose }) => {
                             </p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-3 mt-5 md:mt-0 w-full md:w-auto">
+                    <div className="flex items-center gap-3 mt-4 md:mt-0 w-full md:w-auto">
                         <button onClick={handleExport} className="flex-1 md:flex-none flex items-center justify-center px-6 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:shadow-lg hover:shadow-indigo-500/10 transition-all rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 group">
                             <Download className="w-4 h-4 mr-2 text-indigo-500 group-hover:-translate-y-0.5 transition-transform" /> Export Data
                         </button>
@@ -133,13 +133,13 @@ const AdminConsole = ({ groupId, onClose }) => {
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-hidden flex flex-col lg:flex-row bg-slate-50/30 dark:bg-slate-900/20">
+                <div className="flex-1 overflow-y-auto lg:overflow-hidden flex flex-col lg:flex-row bg-slate-50/30 dark:bg-slate-900/20">
                     
                     {/* ─── Left Panel: Smart Audit Trail ────────────────────────── */}
-                    <div className="flex-1 flex flex-col border-r border-slate-200/50 dark:border-slate-800 min-w-0">
+                    <div className="lg:flex-1 flex flex-col lg:border-r border-slate-200/50 dark:border-slate-800 min-w-0">
                         {/* Filters Bar */}
                         <div className="p-4 border-b border-slate-200/50 dark:border-slate-800 flex flex-wrap items-center gap-3 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm z-10 shadow-sm">
-                            <div className="relative flex-1 min-w-[200px]">
+                            <div className="relative flex-1 min-w-full sm:min-w-[200px]">
                                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                                 <input 
                                     type="text" 
@@ -149,7 +149,7 @@ const AdminConsole = ({ groupId, onClose }) => {
                                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500/50 outline-none transition-shadow font-medium text-slate-700 dark:text-slate-200" 
                                 />
                             </div>
-                            <div className="relative min-w-[150px]">
+                            <div className="relative flex-1 sm:flex-none min-w-[150px]">
                                 <select 
                                     value={filter.entityType} 
                                     onChange={e => setFilter({ ...filter, entityType: e.target.value })}
@@ -166,7 +166,7 @@ const AdminConsole = ({ groupId, onClose }) => {
                         </div>
                         
                         {/* Timeline */}
-                        <div className="flex-1 overflow-y-auto p-4 lg:p-8 space-y-6 custom-scrollbar relative">
+                        <div className="min-h-[300px] lg:flex-1 lg:overflow-y-auto p-4 lg:p-8 space-y-6 custom-scrollbar relative">
                             {/* Gradient ambient background */}
                             <div className="absolute top-0 left-1/2 w-[80%] h-[500px] bg-indigo-400/5 dark:bg-indigo-500/5 blur-[100px] rounded-full pointer-events-none -translate-x-1/2"></div>
                             
@@ -297,7 +297,7 @@ const AdminConsole = ({ groupId, onClose }) => {
                     </div>
 
                     {/* ─── Right Panel: AI Insights & Metrics ───────────────────── */}
-                    <div className="w-full lg:w-[400px] p-6 lg:p-8 bg-gradient-to-b from-indigo-50/30 to-purple-50/30 dark:from-slate-900/40 dark:to-indigo-900/10 border-l border-slate-200/50 dark:border-slate-800 overflow-y-auto">
+                    <div className="w-full lg:w-[400px] p-4 sm:p-6 lg:p-8 bg-gradient-to-b from-indigo-50/30 to-purple-50/30 dark:from-slate-900/40 dark:to-indigo-900/10 border-t lg:border-t-0 lg:border-l border-slate-200/50 dark:border-slate-800 lg:overflow-y-auto pb-safe">
                         <div className="flex items-center justify-between mb-8">
                             <h3 className="font-extrabold text-lg text-slate-800 dark:text-slate-100 flex items-center gap-2">
                                 <Zap className="w-5 h-5 text-indigo-500 fill-indigo-500/20" /> Group Intelligence

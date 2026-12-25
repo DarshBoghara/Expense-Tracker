@@ -107,12 +107,12 @@ const AddMemberModal = ({ group, onClose, onMemberAdded }) => {
 
     return (
         <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[500] animate-fadeIn p-4"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-[500] animate-fadeIn sm:p-4"
             onClick={(e) => e.target === e.currentTarget && onClose()}
         >
-            <div className="w-full max-w-md animate-scale">
+            <div className="w-full sm:max-w-md sheet-up sm:animate-scale">
                 {/* Card */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden"
+                <div className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700/60 overflow-y-auto max-h-[92dvh] pb-safe sm:pb-0"
                     style={{ boxShadow: '0 24px 60px rgba(0,0,0,0.35)' }}>
 
                     {/* ── Header ── */}

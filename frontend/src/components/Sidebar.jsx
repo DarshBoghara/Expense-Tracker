@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { PlusCircle, Users, Search, MoreVertical, LogOut, Eye, X } from 'lucide-react';
 
-const Sidebar = ({ currentGroup, setCurrentGroup }) => {
+const Sidebar = ({ currentGroup, setCurrentGroup, isOpen = false, onClose = () => {}, createSignal = 0, onGroupsLoaded = () => {} }) => {
     const [groups, setGroups] = useState([]);
     const [showModal, setShowModal] = useState(false);
     const [newGroupName, setNewGroupName] = useState('');
@@ -19,6 +19,7 @@ const Sidebar = ({ currentGroup, setCurrentGroup }) => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setGroups(data);
+            onGroupsLoaded(data.length);
             if (data.length > 0 && !currentGroup) {
                 setCurrentGroup(data[0]);
             }
@@ -30,6 +31,24 @@ const Sidebar = ({ currentGroup, setCurrentGroup }) => {
     useEffect(() => {
         fetchGroups();
     }, []);
+
+    // Allow the dashboard (e.g. empty state button) to open the "create group" form
+    useEffect(() => {
+        if (createSignal > 0) setShowModal(true);
+    }, [createSignal]);
+
+    // Close the drawer with the Escape key on mobile
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => e.key === 'Escape' && onClose();
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [isOpen]);
+
+    const selectGroup = (group) => {
+        setCurrentGroup(group);
+        onClose();
+    };
 
     // Keep Sidebar's groups list in sync with currentGroup updates (e.g. when a member is added)
     useEffect(() => {
@@ -51,7 +70,8 @@ const Sidebar = ({ currentGroup, setCurrentGroup }) => {
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setGroups([...groups, data]);
-            setCurrentGroup(data);
+            onGroupsLoaded(groups.length + 1);
+            selectGroup(data);
             setShowModal(false);
             setNewGroupName('');
             setNewGroupDesc('');
@@ -89,32 +109,61 @@ const Sidebar = ({ currentGroup, setCurrentGroup }) => {
     ];
 
     return (
-        <div className="w-64 glass-card border-r border-gray-200/50 dark:border-gray-800/50 flex flex-col h-full rounded-2xl animate-slideIn shrink-0 bg-white/40 dark:bg-[#111111]/40">
+        <>
+        {/* Backdrop (mobile drawer only) */}
+        <div
+            onClick={onClose}
+            className={`lg:hidden fixed inset-0 z-[300] bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+            aria-hidden="true"
+        />
+        <aside
+            className={`fixed inset-y-0 left-0 z-[310] w-[85%] max-w-xs flex flex-col bg-white dark:bg-[#111111] shadow-2xl pt-safe
+                transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+                lg:static lg:z-auto lg:w-72 lg:max-w-none lg:translate-x-0 lg:shadow-sm lg:h-full lg:rounded-2xl lg:shrink-0
+                lg:backdrop-blur-xl lg:bg-white/60 lg:dark:bg-[#111111]/60 lg:border lg:border-gray-200/60 lg:dark:border-gray-800/60`}
+            aria-label="Groups"
+        >
             <div className="p-4 border-b border-gray-200/50 dark:border-gray-800/50">
                 <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center tracking-tight">
-                        <Users className="w-4 h-4 mr-1.5 text-gray-400" /> Workspaces
+                    <h2 className="text-base lg:text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center tracking-tight">
+                        <Users className="w-4 h-4 mr-1.5 text-gray-400" /> Your Groups
                     </h2>
-                    <button onClick={() => setShowModal(true)} className="text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors hover-lift p-1 rounded-lg">
-                        <PlusCircle className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                        <button
+                            onClick={() => setShowModal(true)}
+                            className="flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-900/30 hover:bg-teal-100 dark:hover:bg-teal-900/50 px-2.5 py-1.5 rounded-lg transition-colors"
+                            title="Create a new group"
+                        >
+                            <PlusCircle className="w-4 h-4" /> New
+                        </button>
+                        <button onClick={onClose} className="lg:hidden p-2 rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Close groups">
+                            <X className="w-5 h-5" />
+                        </button>
+                    </div>
                 </div>
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
                     <input
                         type="text"
-                        placeholder="Search..."
+                        placeholder="Search groups..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-3 py-1.5 bg-white/50 dark:bg-dark-bg/50 backdrop-blur-sm border border-gray-200 dark:border-gray-700/80 rounded-lg focus:ring-1 focus:ring-gray-300 dark:focus:ring-gray-600 focus:border-transparent text-gray-900 dark:text-white transition-all duration-300 outline-none text-xs placeholder-gray-400"
+                        className="w-full pl-9 pr-3 py-2 bg-white/50 dark:bg-dark-bg/50 backdrop-blur-sm border border-gray-200 dark:border-gray-700/80 rounded-lg focus:ring-1 focus:ring-gray-300 dark:focus:ring-gray-600 focus:border-transparent text-gray-900 dark:text-white transition-all duration-300 outline-none text-xs placeholder-gray-400"
                     />
                 </div>
             </div>
             <div className="flex-1 overflow-y-auto p-2">
                 {filteredGroups.length === 0 ? (
-                    <p className="text-sm text-gray-500 dark:text-gray-400 p-2 text-center mt-4">
-                        {searchQuery ? 'No groups found' : 'No groups yet. Create one!'}
-                    </p>
+                    <div className="text-center mt-6 px-4">
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                            {searchQuery ? 'No groups match your search' : 'No groups yet.'}
+                        </p>
+                        {!searchQuery && (
+                            <button onClick={() => setShowModal(true)} className="mt-3 text-sm font-semibold text-teal-600 dark:text-teal-400 hover:underline">
+                                + Create your first group
+                            </button>
+                        )}
+                    </div>
                 ) : (
                     filteredGroups.map((group, index) => {
                         const theme = groupThemes[index % groupThemes.length];
@@ -122,7 +171,7 @@ const Sidebar = ({ currentGroup, setCurrentGroup }) => {
                         return (
                         <div
                             key={group._id}
-                            onClick={() => setCurrentGroup(group)}
+                            onClick={() => selectGroup(group)}
                             onMouseLeave={() => setShowMenuId(null)}
                             className={`p-4 mb-2 rounded-2xl cursor-pointer transition-all duration-300 relative group border ${isActive
                                 ? theme.bg
@@ -155,9 +204,10 @@ const Sidebar = ({ currentGroup, setCurrentGroup }) => {
                                 className={`absolute top-3 right-2 p-1.5 rounded-xl transition-all ${showMenuId === group._id
                                     ? isActive ? `opacity-100 ${theme.menuActive}` : 'opacity-100 bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white'
                                     : isActive
-                                        ? `opacity-0 group-hover:opacity-100 ${theme.menuHover}`
-                                        : 'opacity-0 group-hover:opacity-100 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                                        ? `opacity-100 lg:opacity-0 lg:group-hover:opacity-100 ${theme.menuHover}`
+                                        : 'opacity-100 lg:opacity-0 lg:group-hover:opacity-100 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 hover:text-gray-900 dark:hover:text-white'
                                     }`}
+                                aria-label="Group options"
                             >
                                 <MoreVertical className="w-4 h-4" />
                             </button>
@@ -183,10 +233,12 @@ const Sidebar = ({ currentGroup, setCurrentGroup }) => {
                 )}
             </div>
 
+        </aside>
+
             {/* Create Group Modal */}
             {showModal && createPortal(
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[500] animate-fadeIn p-4" onClick={() => setShowModal(false)}>
-                    <div className="bg-white dark:bg-[#111111] w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-800/60 animate-scale" onClick={e => e.stopPropagation()}>
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-[500] animate-fadeIn sm:p-4" onClick={() => setShowModal(false)}>
+                    <div className="bg-white dark:bg-[#111111] w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-800/60 sheet-up sm:animate-scale pb-safe sm:pb-0" onClick={e => e.stopPropagation()}>
 
                         <div className="relative px-6 pt-6 pb-5 border-b border-gray-100 dark:border-gray-800">
                             <div className="flex items-center gap-4">
@@ -203,7 +255,7 @@ const Sidebar = ({ currentGroup, setCurrentGroup }) => {
                         <form onSubmit={handleCreateGroup} className="px-6 py-5 space-y-5">
                             <div>
                                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2 uppercase tracking-wider">Workspace Name</label>
-                                <input type="text" className="w-full px-4 py-3 rounded-xl text-sm font-medium outline-none transition-all duration-200 border-2 bg-gray-50 dark:bg-gray-800/80 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:border-gray-900 dark:focus:border-gray-400 focus:bg-white dark:focus:bg-gray-800" value={newGroupName} onChange={e => setNewGroupName(e.target.value)} required placeholder="e.g. Goa Trip" />
+                                <input type="text" className="w-full px-4 py-3 rounded-xl text-sm font-medium outline-none transition-all duration-200 border-2 bg-gray-50 dark:bg-gray-800/80 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:border-gray-900 dark:focus:border-gray-400 focus:bg-white dark:focus:bg-gray-800" value={newGroupName} onChange={e => setNewGroupName(e.target.value)} required autoFocus maxLength={50} placeholder="e.g. Goa Trip" />
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2 uppercase tracking-wider">Description</label>
@@ -221,8 +273,8 @@ const Sidebar = ({ currentGroup, setCurrentGroup }) => {
 
             {/* Show Members Modal */}
             {membersModalGroup && createPortal(
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[500] animate-fadeIn p-4" onClick={() => setMembersModalGroup(null)}>
-                    <div className="bg-white dark:bg-[#111111] w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-800/60 animate-scale flex flex-col max-h-[85vh]" onClick={e => e.stopPropagation()}>
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-[500] animate-fadeIn sm:p-4" onClick={() => setMembersModalGroup(null)}>
+                    <div className="bg-white dark:bg-[#111111] w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-800/60 sheet-up sm:animate-scale flex flex-col max-h-[85vh] pb-safe sm:pb-0" onClick={e => e.stopPropagation()}>
 
                         {/* Header */}
                         <div className="relative px-6 pt-6 pb-5 border-b border-gray-100 dark:border-gray-800 shrink-0">
@@ -258,7 +310,7 @@ const Sidebar = ({ currentGroup, setCurrentGroup }) => {
                 </div>,
                 document.body
             )}
-        </div>
+        </>
     );
 };
 

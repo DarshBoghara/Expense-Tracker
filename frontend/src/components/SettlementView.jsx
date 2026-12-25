@@ -155,7 +155,7 @@ const SettlementView = ({ balances, settlementRequests = [], groupId }) => {
 
                             {isUserReceiver && pendingRequest && (
                                 <div className="flex flex-col space-y-2 w-full sm:w-auto">
-                                    <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 p-2.5 rounded-lg border border-gray-200 dark:border-gray-700 max-w-[200px] truncate" title={pendingRequest.proof}>
+                                    <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 p-2.5 rounded-lg border border-gray-200 dark:border-gray-700 max-w-full sm:max-w-[200px] truncate" title={pendingRequest.proof}>
                                         <span className="font-bold text-gray-700 dark:text-gray-300 block mb-0.5 uppercase tracking-wider text-[10px]">Proof of payment</span>
                                         {pendingRequest.proof}
                                     </div>
@@ -182,8 +182,8 @@ const SettlementView = ({ balances, settlementRequests = [], groupId }) => {
 
             {/* Settle Up Request Modal */}
             {selectedSettlement && createPortal(
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-4 animate-fadeIn" onClick={() => setSelectedSettlement(null)}>
-                    <div className="bg-white dark:bg-[#111111] w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-800/60 animate-scale" onClick={e => e.stopPropagation()}>
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-[9999] sm:p-4 animate-fadeIn" onClick={() => setSelectedSettlement(null)}>
+                    <div className="bg-white dark:bg-[#111111] w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-y-auto max-h-[92dvh] border border-gray-200 dark:border-gray-800/60 sheet-up sm:animate-scale pb-safe sm:pb-0" onClick={e => e.stopPropagation()}>
                         <div className="relative px-6 pt-6 pb-5 border-b border-gray-100 dark:border-gray-800">
                             <div className="flex items-center gap-4">
                                 <div className="w-11 h-11 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center border border-gray-200 dark:border-gray-700 flex-shrink-0 shadow-sm">

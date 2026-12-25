@@ -13,12 +13,8 @@ import SmartInsights from '../components/SmartInsights';
 import AnalyticsDashboard from '../components/AnalyticsDashboard';
 import VoiceExpenseEntry from '../components/VoiceExpenseEntry';
 import AdminConsole from '../components/AdminConsole';
-import { LogOut, Users, Plus, PieChart as PieChartIcon, Activity, IndianRupee, UserPlus, Bell, Sun, Moon, Download, FileText, FileSpreadsheet, Shield } from 'lucide-react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-
-const COLORS = ['#14b8a6', '#6366f1', '#f43f5e', '#f59e0b', '#8b5cf6'];
+import { LogOut, Users, Plus, Activity, IndianRupee, UserPlus, Bell, Sun, Moon, Download, FileText, FileSpreadsheet, Shield, Menu, RefreshCw, Wallet, Receipt, ArrowUpRight, ArrowDownRight, User as UserIcon } from 'lucide-react';
+import { useTheme } from '../hooks/useTheme';
 
 const Dashboard = () => {
     const { user, logout } = useAuth();
@@ -30,7 +26,10 @@ const Dashboard = () => {
     const [settlementRequests, setSettlementRequests] = useState([]);
     const [showExpenseModal, setShowExpenseModal] = useState(false);
     const [showAddMemberModal, setShowAddMemberModal] = useState(false);
-    const [darkMode, setDarkMode] = useState(false);
+    const { isDark, toggleTheme } = useTheme();
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [createGroupSignal, setCreateGroupSignal] = useState(0);
+    const [groupCount, setGroupCount] = useState(null);
     const [notifications, setNotifications] = useState([]);
     const [showNotifications, setShowNotifications] = useState(false);
     const [showExportMenu, setShowExportMenu] = useState(false);
@@ -170,14 +169,6 @@ const Dashboard = () => {
             console.error('Error rejecting invite', error);
         }
     };
-
-    useEffect(() => {
-        if (darkMode) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-    }, [darkMode]);
 
     const refreshCurrentGroup = async () => {
         setIsRefreshing(true);
@@ -437,8 +428,13 @@ const Dashboard = () => {
         setShowExportMenu(false);
     };
 
-    const exportPDF = () => {
+    const exportPDF = async () => {
         try {
+            // Loaded on demand so the app opens faster on phones
+            const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+                import('jspdf'),
+                import('jspdf-autotable'),
+            ]);
             const doc = new jsPDF();
 
             // Premium Colors
@@ -574,107 +570,111 @@ const Dashboard = () => {
         }
     };
 
-    // Prepare chart data
-    const chartData = expenses.reduce((acc, curr) => {
-        const existing = acc.find(item => item.name === curr.category);
-        if (existing) {
-            existing.value += curr.amount;
-        } else {
-            acc.push({ name: curr.category, value: curr.amount });
-        }
-        return acc;
-    }, []);
+    // ── Summary numbers for the quick-glance cards ──
+    const realExpenses = expenses.filter(e => !e.title?.startsWith('Settlement:'));
+    const totalSpent = realExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    const youPaid = realExpenses
+        .filter(e => (e.paidBy?._id || e.paidBy) === user?._id)
+        .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    const youOwe = balances
+        .filter(b => b.from?._id === user?._id)
+        .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+    const youAreOwed = balances
+        .filter(b => b.to?._id === user?._id)
+        .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+
+    const formatINR = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    const isAdmin = currentGroup && (currentGroup.creator === user?._id || currentGroup.admins?.includes(user?._id));
+
+    const actionBtn = "flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-[11px] sm:text-sm font-semibold py-2.5 sm:py-2 px-2 sm:px-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/70 dark:bg-[#151515]/70 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors active:scale-95";
 
     return (
-        <div className="h-screen w-full bg-gray-50 dark:bg-[#0a0a0a] p-3 md:p-5 transition-colors duration-300 flex flex-col gap-4 animate-fadeIn overflow-hidden">
-            <header className="glass-card px-6 py-3 animate-slideIn relative z-[100] shadow-sm shrink-0 flex-none border-b border-gray-200/50 dark:border-gray-800/50 bg-white/70 dark:bg-[#111111]/70 rounded-2xl">
-                <div className="flex justify-between items-center">
-                    <div className="flex items-center space-x-3">
+        <div className="min-h-[100dvh] lg:h-screen w-full bg-gray-50 dark:bg-[#0a0a0a] transition-colors duration-300 flex flex-col lg:p-5 lg:gap-4 lg:overflow-hidden">
+            {/* ══════════ Header ══════════ */}
+            <header className="sticky top-0 lg:static z-[200] pt-safe bg-white/85 dark:bg-[#111111]/85 backdrop-blur-xl border-b lg:border border-gray-200/60 dark:border-gray-800/60 lg:rounded-2xl shadow-sm shrink-0">
+                <div className="flex justify-between items-center gap-2 px-3 sm:px-5 py-2.5 lg:py-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                        {/* Mobile: open groups drawer */}
                         <button
-                            onClick={() => navigate('/profile')}
-                            title="View Profile"
-                            className="flex items-center space-x-3 group cursor-pointer"
+                            onClick={() => setSidebarOpen(true)}
+                            className="lg:hidden p-2 -ml-1 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                            aria-label="Open groups"
                         >
-                            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-teal-500 to-blue-600 flex items-center justify-center text-white font-medium text-sm shadow-sm transition-all duration-300 ring-2 ring-transparent group-hover:ring-gray-200 dark:group-hover:ring-gray-700 overflow-hidden">
-                                {user?.avatar && user.avatar !== 'https://cdn-icons-png.flaticon.com/512/149/149071.png' ? (
-                                    <img src={user.avatar} alt="Profile" className="w-full h-full object-cover" />
-                                ) : (
-                                    user?.name?.charAt(0)
-                                )}
-                            </div>
-                            <div className="hidden md:flex md:flex-col md:items-start">
-                                <h1 className="text-lg font-bold text-gray-900 dark:text-white leading-tight tracking-tight">FriendExpense</h1>
-                                <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
-                                    Welcome back, {user?.name}
-                                </p>
-                            </div>
+                            <Menu className="w-6 h-6" />
                         </button>
-                        <h1 className="text-lg font-bold text-gray-900 dark:text-white leading-tight md:hidden tracking-tight">FriendExpense</h1>
+                        <div className="hidden lg:flex w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400 to-blue-500 items-center justify-center text-white shadow-sm">
+                            <IndianRupee className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <h1 className="text-base lg:text-lg font-bold text-gray-900 dark:text-white leading-tight tracking-tight truncate">
+                                <span className="lg:hidden">{currentGroup ? currentGroup.name : 'FriendExpense'}</span>
+                                <span className="hidden lg:inline">FriendExpense</span>
+                            </h1>
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium truncate">
+                                <span className="lg:hidden">{currentGroup ? `${currentGroup.members.length} members · tap ☰ to switch` : `Hi, ${user?.name?.split(' ')[0] || 'there'}`}</span>
+                                <span className="hidden lg:inline">Welcome back, {user?.name}</span>
+                            </p>
+                        </div>
                     </div>
-                    <div className="flex items-center space-x-4">
-                        <div className="relative" ref={notificationRef}>
+
+                    <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                        <div className="sm:relative" ref={notificationRef}>
                             <button
                                 onClick={() => setShowNotifications(!showNotifications)}
                                 className="relative p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                                aria-label="Notifications"
                             >
                                 <Bell className="w-5 h-5 text-gray-600 dark:text-gray-400" />
                                 {unreadCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center animate-bounce">
-                                        {unreadCount}
+                                    <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                                        {unreadCount > 9 ? '9+' : unreadCount}
                                     </span>
                                 )}
                             </button>
 
                             {showNotifications && (
-                                <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700 z-50 overflow-hidden animate-slideDown">
-                                    <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
+                                <div className="fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+64px)] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-800 z-50 overflow-hidden animate-slideDown">
+                                    <div className="p-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
                                         <h3 className="font-semibold text-gray-800 dark:text-white">Notifications</h3>
                                         {unreadCount > 0 && (
                                             <button
                                                 onClick={() => setNotifications(prev => prev.map(n => ({ ...n, read: true })))}
-                                                className="text-xs text-primary-500 hover:text-primary-600 font-medium"
+                                                className="text-xs text-teal-600 dark:text-teal-400 hover:underline font-semibold"
                                             >
                                                 Mark all as read
                                             </button>
                                         )}
                                     </div>
-                                    <div className="max-h-80 overflow-y-auto">
+                                    <div className="max-h-[60vh] sm:max-h-96 overflow-y-auto">
                                         {notifications.length > 0 ? (
                                             notifications.map(notification => (
-                                                <div key={notification.id} className={`p-4 border-b border-gray-50 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors ${!notification.read ? 'bg-primary-50/50 dark:bg-primary-900/10' : ''}`}>
+                                                <div key={notification.id} className={`p-4 border-b border-gray-50 dark:border-gray-800/70 transition-colors ${!notification.read ? 'bg-teal-50/60 dark:bg-teal-900/10' : ''}`}>
                                                     <p className="text-sm text-gray-800 dark:text-gray-200">{notification.message}</p>
                                                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                                         {new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit' }).format(new Date(notification.time))}
                                                     </p>
                                                     {notification.isInvite && (
-                                                        <div className="mt-3 flex space-x-2">
-                                                            <button
-                                                                onClick={() => handleAcceptInvite(notification.inviteId)}
-                                                                className="px-3 py-1 bg-teal-500 hover:bg-teal-600 text-white text-xs font-medium rounded-lg transition-colors"
-                                                            >
-                                                                Accept
-                                                            </button>
-                                                            <button
-                                                                onClick={() => handleRejectInvite(notification.inviteId)}
-                                                                className="px-3 py-1 bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 text-xs font-medium rounded-lg transition-colors border border-red-200 dark:border-red-800"
-                                                            >
-                                                                Reject
-                                                            </button>
+                                                        <div className="mt-3 flex gap-2">
+                                                            <button onClick={() => handleAcceptInvite(notification.inviteId)}
+                                                                className="flex-1 sm:flex-none px-4 py-2 bg-teal-500 hover:bg-teal-600 text-white text-xs font-semibold rounded-lg transition-colors">Accept</button>
+                                                            <button onClick={() => handleRejectInvite(notification.inviteId)}
+                                                                className="flex-1 sm:flex-none px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 text-xs font-semibold rounded-lg transition-colors border border-red-200 dark:border-red-800">Decline</button>
                                                         </div>
                                                     )}
                                                     {notification.isDelReq && (
-                                                        <div className="mt-3 flex space-x-2">
+                                                        <div className="mt-3 flex gap-2">
                                                             <button onClick={() => handleAcceptDeleteReq(notification.delReqId)}
-                                                                className="px-3 py-1 bg-teal-500 hover:bg-teal-600 text-white text-xs font-medium rounded-lg transition-colors">Approve</button>
+                                                                className="flex-1 sm:flex-none px-4 py-2 bg-teal-500 hover:bg-teal-600 text-white text-xs font-semibold rounded-lg transition-colors">Approve</button>
                                                             <button onClick={() => handleRejectDeleteReq(notification.delReqId)}
-                                                                className="px-3 py-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium rounded-lg border border-red-200">Reject</button>
+                                                                className="flex-1 sm:flex-none px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-900/20 dark:text-red-400 text-xs font-semibold rounded-lg border border-red-200 dark:border-red-800">Reject</button>
                                                         </div>
                                                     )}
                                                 </div>
                                             ))
                                         ) : (
-                                            <div className="p-6 text-center text-gray-500 dark:text-gray-400 text-sm">
-                                                No new notifications
+                                            <div className="p-8 text-center text-gray-500 dark:text-gray-400 text-sm">
+                                                <Bell className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                                                You're all caught up
                                             </div>
                                         )}
                                     </div>
@@ -682,143 +682,240 @@ const Dashboard = () => {
                             )}
                         </div>
                         <button
-                            onClick={() => setDarkMode(!darkMode)}
+                            onClick={toggleTheme}
                             className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                            title={isDark ? 'Light mode' : 'Dark mode'}
                         >
-                            {darkMode ? <Sun className="w-5 h-5 text-yellow-500" /> : <Moon className="w-5 h-5 text-gray-600" />}
+                            {isDark ? <Sun className="w-5 h-5 text-yellow-500" /> : <Moon className="w-5 h-5 text-gray-600" />}
                         </button>
-                        <button onClick={logout} className="flex items-center text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-400 transition-colors px-3 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20">
-                            <span className="mr-2 hidden md:block text-sm font-medium">Sign Out</span>
+                        <button
+                            onClick={() => navigate('/profile')}
+                            title="View Profile"
+                            aria-label="View profile"
+                            className="w-9 h-9 rounded-full bg-gradient-to-br from-teal-500 to-blue-600 flex items-center justify-center text-white font-semibold text-sm shadow-sm ring-2 ring-transparent hover:ring-gray-200 dark:hover:ring-gray-700 overflow-hidden transition-all ml-1"
+                        >
+                            {user?.avatar && user.avatar !== 'https://cdn-icons-png.flaticon.com/512/149/149071.png' ? (
+                                <img src={user.avatar} alt="Profile" className="w-full h-full object-cover" />
+                            ) : (
+                                user?.name?.charAt(0)?.toUpperCase()
+                            )}
+                        </button>
+                        <button onClick={logout} className="hidden lg:flex items-center text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-400 transition-colors px-3 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20">
+                            <span className="mr-2 text-sm font-medium">Sign Out</span>
                             <LogOut className="w-5 h-5" />
                         </button>
                     </div>
                 </div>
             </header>
 
-            <div className="flex flex-col md:flex-row gap-6 h-[calc(100vh-140px)]">
-                <Sidebar currentGroup={currentGroup} setCurrentGroup={setCurrentGroup} />
+            {/* ══════════ Body ══════════ */}
+            <div className="flex-1 flex gap-4 lg:min-h-0">
+                <Sidebar
+                    currentGroup={currentGroup}
+                    setCurrentGroup={setCurrentGroup}
+                    isOpen={sidebarOpen}
+                    onClose={() => setSidebarOpen(false)}
+                    createSignal={createGroupSignal}
+                    onGroupsLoaded={setGroupCount}
+                />
 
-                <div className="flex-1 glass-card p-6 overflow-hidden animate-slideIn flex flex-col shadow-card">
+                <main className="flex-1 min-w-0 lg:glass-card lg:shadow-card lg:overflow-y-auto custom-scrollbar">
                     {currentGroup ? (
-                        <div className="animate-fadeIn h-full flex flex-col">
-                            {/* ── Refined Premium Group Header ── */}
-                            <div className="mb-6 shrink-0 border-b border-gray-200/60 dark:border-gray-800/60 pb-2">
-                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                                    <div>
-                                        <div className="inline-flex items-center text-[10px] font-bold tracking-widest uppercase mb-2 text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-900/20 px-2 py-0.5 rounded-full border border-teal-100 dark:border-teal-800/50">
-                                            <Activity className="w-3 h-3 mr-1" />
-                                            Active Workspace
-                                        </div>
-                                        <h2 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white mb-1.5 flex items-center">
-                                            {currentGroup.name}
-                                        </h2>
-                                        <div className="flex items-center text-gray-500 dark:text-gray-400 text-xs font-medium">
-                                            <Users className="w-3.5 h-3.5 mr-1.5 opacity-70" />
-                                            <span className="mr-3">{currentGroup.members.length} Members</span>
-                                            <span className="flex items-center text-gray-400 dark:text-gray-500">
-                                                <FileText className="w-3.5 h-3.5 mr-1.5 opacity-70" />
-                                                {currentGroup.description || 'No description provided'}
-                                            </span>
-                                        </div>
+                        <div className="animate-fadeIn px-3 sm:px-5 lg:px-6 pt-4 lg:pt-6 pb-36 lg:pb-10">
+                            {/* ── Group header ── */}
+                            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5">
+                                <div className="min-w-0 hidden lg:block">
+                                    <div className="inline-flex items-center text-[10px] font-bold tracking-widest uppercase mb-2 text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-900/20 px-2 py-0.5 rounded-full border border-teal-100 dark:border-teal-800/50">
+                                        <Activity className="w-3 h-3 mr-1" />
+                                        Active Group
                                     </div>
+                                    <h2 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white mb-1.5 truncate">
+                                        {currentGroup.name}
+                                    </h2>
+                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-gray-500 dark:text-gray-400 text-xs font-medium">
+                                        <span className="flex items-center"><Users className="w-3.5 h-3.5 mr-1.5 opacity-70" />{currentGroup.members.length} Members</span>
+                                        <span className="flex items-center text-gray-400 dark:text-gray-500 min-w-0">
+                                            <FileText className="w-3.5 h-3.5 mr-1.5 opacity-70 shrink-0" />
+                                            <span className="truncate">{currentGroup.description || 'No description provided'}</span>
+                                        </span>
+                                    </div>
+                                </div>
+                                {currentGroup.description && (
+                                    <p className="lg:hidden text-sm text-gray-500 dark:text-gray-400 -mb-1">{currentGroup.description}</p>
+                                )}
 
-                                    <div className="flex flex-wrap gap-3 items-center">
-                                        <button onClick={refreshCurrentGroup} disabled={isRefreshing} className="btn-outline flex items-center text-sm py-2 px-4 font-medium transition-colors">
-                                            <Activity className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} /> {isRefreshing ? 'Syncing...' : 'Sync'}
-                                        </button>
+                                <div className={`w-full md:w-auto grid ${isAdmin ? 'grid-cols-4' : 'grid-cols-3'} sm:flex sm:flex-wrap gap-2 sm:gap-3 items-stretch`}>
+                                    <button onClick={refreshCurrentGroup} disabled={isRefreshing} className={actionBtn}>
+                                        <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} /> {isRefreshing ? 'Syncing' : 'Sync'}
+                                    </button>
 
-                                        <div className="relative" ref={exportMenuRef}>
-                                            <button onClick={() => setShowExportMenu(!showExportMenu)} className="btn-outline flex items-center text-sm py-2 px-4 font-medium transition-colors">
-                                                <Download className="w-4 h-4 mr-2" /> Export
-                                            </button>
-                                            {showExportMenu && (
-                                                <div className="absolute right-0 mt-2 w-44 bg-white dark:bg-gray-800 rounded-xl shadow-card border border-gray-100 dark:border-gray-800 z-50 overflow-hidden animate-slideDown">
-                                                    <div className="py-1">
-                                                        <button onClick={exportPDF} className="w-full text-left px-4 py-2.5 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 flex items-center transition-colors">
-                                                            <FileText className="w-3.5 h-3.5 mr-2 text-red-500" /> PDF Report
-                                                        </button>
-                                                        <button onClick={exportCSV} className="w-full text-left px-4 py-2.5 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 flex items-center transition-colors border-t border-gray-100 dark:border-gray-700/50">
-                                                            <FileSpreadsheet className="w-3.5 h-3.5 mr-2 text-green-500" /> CSV Data
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <button onClick={() => setShowAddMemberModal(true)} className="btn-outline flex items-center text-sm py-2 px-4 font-medium transition-colors">
-                                            <UserPlus className="w-4 h-4 mr-2" /> Invite
+                                    <div className="relative" ref={exportMenuRef}>
+                                        <button onClick={() => setShowExportMenu(!showExportMenu)} className={`${actionBtn} w-full`}>
+                                            <Download className="w-4 h-4" /> Export
                                         </button>
-                                        <button onClick={() => setShowExpenseModal(true)} className="bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-gray-100 dark:text-gray-900 text-white font-semibold py-2 px-5 rounded-xl transition-all duration-300 shadow-md flex items-center active:scale-95 text-sm">
-                                            <Plus className="w-4 h-4 mr-1.5" /> New Expense
-                                        </button>
-                                        {(currentGroup.creator === user?._id || currentGroup.admins?.includes(user?._id)) && (
-                                            <button onClick={() => setShowAdminConsole(true)} className="btn-outline flex items-center text-sm py-2 px-4 font-medium border-orange-200/50 text-orange-600 dark:border-orange-900/30 dark:text-orange-500 bg-orange-50/50 dark:bg-orange-900/10 ml-1 transition-colors">
-                                                <Shield className="w-4 h-4 mr-2" /> Admin
-                                            </button>
+                                        {showExportMenu && (
+                                            <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-48 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-100 dark:border-gray-800 z-50 overflow-hidden animate-slideDown">
+                                                <button onClick={exportPDF} className="w-full text-left px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center transition-colors">
+                                                    <FileText className="w-4 h-4 mr-2 text-red-500" /> PDF Report
+                                                </button>
+                                                <button onClick={exportCSV} className="w-full text-left px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center transition-colors border-t border-gray-100 dark:border-gray-800">
+                                                    <FileSpreadsheet className="w-4 h-4 mr-2 text-green-500" /> CSV (Excel)
+                                                </button>
+                                            </div>
                                         )}
                                     </div>
+
+                                    <button onClick={() => setShowAddMemberModal(true)} className={actionBtn}>
+                                        <UserPlus className="w-4 h-4" /> Invite
+                                    </button>
+                                    {isAdmin && (
+                                        <button onClick={() => setShowAdminConsole(true)} className={`${actionBtn} !border-orange-200/70 !text-orange-600 dark:!border-orange-900/40 dark:!text-orange-400 !bg-orange-50/60 dark:!bg-orange-900/10`}>
+                                            <Shield className="w-4 h-4" /> Admin
+                                        </button>
+                                    )}
+                                    <button onClick={() => setShowExpenseModal(true)} className="hidden lg:flex bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-gray-100 dark:text-gray-900 text-white font-semibold py-2 px-5 rounded-xl transition-all duration-300 shadow-md items-center active:scale-95 text-sm">
+                                        <Plus className="w-4 h-4 mr-1.5" /> New Expense
+                                    </button>
                                 </div>
                             </div>
 
-                            {/* ── Dashboard Content ── */}
-                            <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar space-y-5 pb-10">
+                            {/* ── Quick summary ── */}
+                            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
+                                <div className="rounded-2xl p-4 bg-gradient-to-br from-teal-500 to-blue-600 text-white shadow-md">
+                                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider opacity-90"><Wallet className="w-3.5 h-3.5" /> Group spend</div>
+                                    <div className="text-xl sm:text-2xl font-bold mt-1 tracking-tight">{formatINR(totalSpent)}</div>
+                                    <div className="text-[11px] opacity-80 mt-0.5">{realExpenses.length} expense{realExpenses.length === 1 ? '' : 's'}</div>
+                                </div>
+                                <div className="rounded-2xl p-4 bg-white dark:bg-[#151515] border border-gray-200/70 dark:border-gray-800 shadow-sm">
+                                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"><Receipt className="w-3.5 h-3.5" /> You paid</div>
+                                    <div className="text-xl sm:text-2xl font-bold mt-1 tracking-tight text-gray-900 dark:text-white">{formatINR(youPaid)}</div>
+                                    <div className="text-[11px] text-gray-400 mt-0.5">Your share ≈ {formatINR(totalSpent / Math.max(currentGroup.members.length, 1))}</div>
+                                </div>
+                                <div className="rounded-2xl p-4 bg-white dark:bg-[#151515] border border-gray-200/70 dark:border-gray-800 shadow-sm">
+                                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"><ArrowUpRight className="w-3.5 h-3.5 text-red-500" /> You owe</div>
+                                    <div className={`text-xl sm:text-2xl font-bold mt-1 tracking-tight ${youOwe > 0 ? 'text-red-500 dark:text-red-400' : 'text-gray-900 dark:text-white'}`}>{formatINR(youOwe)}</div>
+                                    <div className="text-[11px] text-gray-400 mt-0.5">{youOwe > 0 ? 'Settle up below' : 'Nothing to pay 🎉'}</div>
+                                </div>
+                                <div className="rounded-2xl p-4 bg-white dark:bg-[#151515] border border-gray-200/70 dark:border-gray-800 shadow-sm">
+                                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"><ArrowDownRight className="w-3.5 h-3.5 text-emerald-500" /> You get back</div>
+                                    <div className={`text-xl sm:text-2xl font-bold mt-1 tracking-tight ${youAreOwed > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-900 dark:text-white'}`}>{formatINR(youAreOwed)}</div>
+                                    <div className="text-[11px] text-gray-400 mt-0.5">{youAreOwed > 0 ? 'Others owe you' : 'All square'}</div>
+                                </div>
+                            </div>
 
-                                {/* ── Top Row: Transactions | Settlements + Smart Insights ── */}
-                                <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 mb-6">
-                                    {/* Recent Transactions */}
-                                    <div className="xl:col-span-3 flex flex-col">
-                                        <div className="card p-6 flex-1 flex flex-col neon-border">
-                                            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center tracking-tight uppercase tracking-wide shrink-0">
+                            {/* ── Transactions | Settlements + Insights ── */}
+                            <div className="grid grid-cols-1 xl:grid-cols-5 gap-5 mb-6">
+                                <div className="xl:col-span-3 flex flex-col">
+                                    <div className="card p-4 sm:p-6 flex-1 flex flex-col">
+                                        <div className="flex items-center justify-between mb-4">
+                                            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center uppercase tracking-wide">
                                                 <Activity className="w-4 h-4 mr-2 text-gray-400" />
                                                 Recent Transactions
                                             </h3>
-                                            <div className="flex-1 overflow-y-auto min-h-0 pr-2 custom-scrollbar pb-2">
-                                                <ExpenseList expenses={expenses.filter(e => !e.title?.startsWith('Settlement:'))} onDelete={handleDeleteExpense} currentGroup={currentGroup} />
-                                            </div>
+                                            <button onClick={() => setShowExpenseModal(true)} className="lg:hidden text-xs font-semibold text-teal-600 dark:text-teal-400 flex items-center">
+                                                <Plus className="w-4 h-4 mr-0.5" /> Add
+                                            </button>
+                                        </div>
+                                        <div className="xl:max-h-[560px] xl:overflow-y-auto custom-scrollbar">
+                                            <ExpenseList expenses={realExpenses} onDelete={handleDeleteExpense} currentGroup={currentGroup} onAdd={() => setShowExpenseModal(true)} />
                                         </div>
                                     </div>
+                                </div>
 
-                                    {/* Right Column: Settlements + Smart Insights */}
-                                    <div className="xl:col-span-2 flex flex-col space-y-6">
-                                        {currentGroup.members.length > 1 && (
-                                            <div className="shrink-0 space-y-6">
-                                                <div className="card p-6 shrink-0">
-                                                    <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center uppercase tracking-wider">
-                                                        <IndianRupee className="w-4 h-4 mr-2 text-gray-400" />
-                                                        Settlements
-                                                    </h3>
-                                                    <SettlementView balances={balances} settlementRequests={settlementRequests} groupId={currentGroup._id} />
-                                                </div>
-
-                                                <SettlementHistory expenses={expenses} />
+                                <div className="xl:col-span-2 flex flex-col space-y-5">
+                                    {currentGroup.members.length > 1 ? (
+                                        <>
+                                            <div className="card p-4 sm:p-6 shrink-0">
+                                                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center uppercase tracking-wider">
+                                                    <IndianRupee className="w-4 h-4 mr-2 text-gray-400" />
+                                                    Settlements
+                                                </h3>
+                                                <SettlementView balances={balances} settlementRequests={settlementRequests} groupId={currentGroup._id} />
                                             </div>
-                                        )}
+                                            <SettlementHistory expenses={expenses} />
+                                        </>
+                                    ) : (
+                                        <div className="card p-5 sm:p-6 text-center">
+                                            <div className="w-12 h-12 rounded-full bg-teal-50 dark:bg-teal-900/30 flex items-center justify-center mx-auto mb-3">
+                                                <UserPlus className="w-6 h-6 text-teal-600 dark:text-teal-400" />
+                                            </div>
+                                            <p className="font-semibold text-gray-800 dark:text-gray-100">You're the only one here</p>
+                                            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 mb-4">Invite friends to start splitting expenses.</p>
+                                            <button onClick={() => setShowAddMemberModal(true)} className="btn-primary text-sm inline-flex items-center">
+                                                <UserPlus className="w-4 h-4 mr-2" /> Invite friends
+                                            </button>
+                                        </div>
+                                    )}
 
-                                        {/* 💡 Smart Insights */}
-                                        <SmartInsights key={`insights-${refreshKey}`} groupId={currentGroup._id} className="flex-1" />
-                                    </div>
+                                    <SmartInsights key={`insights-${refreshKey}`} groupId={currentGroup._id} className="flex-1" />
                                 </div>
+                            </div>
 
-                                {/* ── Bottom Row: Advanced Analytics Dashboard ── */}
-                                <div className="mt-8">
-                                    <AnalyticsDashboard key={`analytics-${refreshKey}`} groupId={currentGroup._id} />
-                                </div>
+                            {/* ── Analytics ── */}
+                            <div className="mt-6">
+                                <AnalyticsDashboard key={`analytics-${refreshKey}`} groupId={currentGroup._id} />
                             </div>
                         </div>
                     ) : (
-                        <div className="h-full flex items-center justify-center flex-col text-gray-400 dark:text-gray-500 p-8">
-                            <div className="w-24 h-24 rounded-full bg-gradient-to-r from-teal-400 to-blue-500 flex items-center justify-center mb-6 animate-pulse">
-                                <Users className="w-12 h-12 text-white" />
+                        <div className="min-h-[70vh] lg:h-full flex items-center justify-center flex-col p-8 text-center">
+                            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-teal-400 to-blue-500 flex items-center justify-center mb-6 shadow-glow">
+                                <Users className="w-10 h-10 text-white" />
                             </div>
-                            <h3 className="text-2xl font-bold mb-3 text-gray-600 dark:text-gray-300">No Group Selected</h3>
-                            <p className="text-center max-w-md text-gray-500 dark:text-gray-400 leading-relaxed">
-                                Select an existing group from the sidebar or create a new one to start tracking expenses with your friends.
-                            </p>
+                            {groupCount === 0 ? (
+                                <>
+                                    <h3 className="text-2xl font-bold mb-2 text-gray-800 dark:text-gray-100">Create your first group</h3>
+                                    <p className="max-w-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">
+                                        A group is where you and your friends add shared expenses — a trip, your flat, or a dinner night.
+                                    </p>
+                                    <button onClick={() => setCreateGroupSignal(s => s + 1)} className="btn-primary inline-flex items-center">
+                                        <Plus className="w-5 h-5 mr-2" /> Create a group
+                                    </button>
+                                    <p className="text-xs text-gray-400 mt-4">Waiting for an invite? It will show up under the 🔔 bell.</p>
+                                </>
+                            ) : (
+                                <>
+                                    <h3 className="text-2xl font-bold mb-2 text-gray-800 dark:text-gray-100">No group selected</h3>
+                                    <p className="max-w-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">
+                                        Pick a group to see its expenses, or create a new one.
+                                    </p>
+                                    <div className="flex flex-col sm:flex-row gap-3">
+                                        <button onClick={() => setSidebarOpen(true)} className="lg:hidden btn-outline inline-flex items-center justify-center">
+                                            <Menu className="w-5 h-5 mr-2" /> Choose a group
+                                        </button>
+                                        <button onClick={() => setCreateGroupSignal(s => s + 1)} className="btn-primary inline-flex items-center justify-center">
+                                            <Plus className="w-5 h-5 mr-2" /> New group
+                                        </button>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     )}
-                </div>
+                </main>
             </div>
 
+            {/* ══════════ Mobile bottom bar ══════════ */}
+            <nav className="lg:hidden fixed bottom-0 inset-x-0 z-[150] bg-white/90 dark:bg-[#111111]/90 backdrop-blur-xl border-t border-gray-200/70 dark:border-gray-800 pb-safe">
+                <div className="grid grid-cols-3 items-end px-4 pt-2">
+                    <button onClick={() => setSidebarOpen(true)} className="flex flex-col items-center gap-0.5 py-1 text-gray-500 dark:text-gray-400 active:text-teal-600">
+                        <Users className="w-6 h-6" />
+                        <span className="text-[11px] font-medium">Groups</span>
+                    </button>
+                    <div className="flex justify-center">
+                        <button
+                            onClick={() => currentGroup ? setShowExpenseModal(true) : setCreateGroupSignal(s => s + 1)}
+                            className="-mt-7 w-16 h-16 rounded-full bg-gradient-to-br from-teal-400 to-blue-500 text-white shadow-lg shadow-teal-500/30 flex items-center justify-center ring-4 ring-gray-50 dark:ring-[#0a0a0a] active:scale-95 transition-transform"
+                            aria-label={currentGroup ? 'Add expense' : 'Create group'}
+                        >
+                            <Plus className="w-8 h-8" />
+                        </button>
+                    </div>
+                    <button onClick={() => navigate('/profile')} className="flex flex-col items-center gap-0.5 py-1 text-gray-500 dark:text-gray-400 active:text-teal-600">
+                        <UserIcon className="w-6 h-6" />
+                        <span className="text-[11px] font-medium">Profile</span>
+                    </button>
+                </div>
+            </nav>
 
             {/* 🎤 Voice Expense Entry — floating mic, always visible when a group is selected */}
             {currentGroup && (
@@ -829,7 +926,7 @@ const Dashboard = () => {
                 />
             )}
 
-            {showExpenseModal && (
+            {showExpenseModal && currentGroup && (
                 <ExpenseModal
                     group={currentGroup}
                     onClose={() => setShowExpenseModal(false)}

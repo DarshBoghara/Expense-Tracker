@@ -221,7 +221,8 @@ const VoiceExpenseEntry = ({ group, setExpenses, setBalances }) => {
             <button
                 onClick={uiState === STATE.LISTENING ? stopListening : startListening}
                 title={cfg.title}
-                className={`fixed bottom-8 right-8 z-50 w-14 h-14 rounded-full shadow-xl
+                aria-label={cfg.title}
+                className={`fixed bottom-[calc(env(safe-area-inset-bottom)+96px)] right-4 lg:bottom-8 lg:right-8 z-[160] w-12 h-12 lg:w-14 lg:h-14 rounded-full shadow-xl
                             bg-gradient-to-br ${cfg.bg} text-white flex items-center justify-center
                             transition-all duration-300 hover:scale-110 hover:shadow-2xl
                             focus:outline-none focus:ring-4 focus:ring-white/30
@@ -233,7 +234,7 @@ const VoiceExpenseEntry = ({ group, setExpenses, setBalances }) => {
 
             {/* ── Popup feedback panel ─────────────────────── */}
             {showPopup && (
-                <div className="fixed bottom-28 right-8 z-50 w-80 animate-slideDown"
+                <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+156px)] left-4 right-4 sm:left-auto sm:w-80 lg:bottom-28 lg:right-8 z-[160] animate-slideDown"
                      style={{ animation: 'slideUp 0.3s ease-out' }}>
                     <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden">
                         <div className={`h-1.5 bg-gradient-to-r ${cfg.bg}`} />

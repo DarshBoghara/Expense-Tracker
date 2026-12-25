@@ -9,12 +9,20 @@ dotenv.config();
 connectDB();
 
 const app = express();
+app.set('trust proxy', 1); // Render / Railway / Heroku sit behind a proxy
 const server = http.createServer(app);
 
 // Allowed Origins for CORS
+// Add your deployed frontend URL(s) in the CLIENT_URL env var (comma-separated),
+// e.g. CLIENT_URL=https://my-app.vercel.app,https://www.mydomain.com
 const allowedOrigins = [
     'http://localhost:5173',
-    'https://expense-tracker-darsh.vercel.app'
+    'http://127.0.0.1:5173',
+    'https://expense-tracker-darsh.vercel.app',
+    ...(process.env.CLIENT_URL || '')
+        .split(',')
+        .map(o => o.trim().replace(/\/$/, ''))
+        .filter(Boolean)
 ];
 
 // Socket.io setup

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { useTheme } from '../hooks/useTheme';
 import axios from 'axios';
 import {
     User, Mail, Calendar, Lock, Eye, EyeOff,
@@ -175,20 +176,8 @@ const Profile = () => {
     const fileInputRef = useRef(null);
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
-    const [isDark, setIsDark] = useState(() => {
-        return document.documentElement.classList.contains('dark');
-    });
-
-    // Sync theme toggle with the app's dark class
-    const toggleTheme = () => {
-        const next = !isDark;
-        setIsDark(next);
-        if (next) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-    };
+    // Shared theme state (remembered across pages and visits)
+    const { isDark, toggleTheme } = useTheme();
 
     // Change-password form state
     const [currentPassword, setCurrentPassword] = useState('');
@@ -346,7 +335,7 @@ const Profile = () => {
                                 }`}
                         >
                             <LogOut className="w-4 h-4" />
-                            Sign Out
+                            <span className="hidden sm:inline">Sign Out</span>
                         </button>
                     </div>
                 </div>

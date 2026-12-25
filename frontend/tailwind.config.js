@@ -31,6 +31,8 @@ export default {
       },
       animation: {
         fade: 'fadeIn .5s ease-in-out',
+        fadeIn: 'fadeIn .3s ease-out',
+        slideDown: 'slideDown .2s ease-out',
         slideUp: 'slideUp .4s ease-out',
         pulseGlow: 'pulseGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         slideIn: 'slideIn .3s ease-out',
@@ -41,6 +43,10 @@ export default {
         fadeIn: {
           from: { opacity: 0 },
           to: { opacity: 1 }
+        },
+        slideDown: {
+          from: { opacity: 0, transform: 'translateY(-8px)' },
+          to: { opacity: 1, transform: 'translateY(0)' }
         },
         slideUp: {
           from: { opacity: 0, transform: 'translateY(20px)' },

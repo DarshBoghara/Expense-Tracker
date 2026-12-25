@@ -74,16 +74,16 @@ const Auth = () => {
     );
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-dark-bg dark:via-slate-900 dark:to-slate-950 transition-colors duration-300 relative overflow-hidden">
+        <div className="min-h-[100dvh] flex items-center justify-center py-8 bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-dark-bg dark:via-slate-900 dark:to-slate-950 transition-colors duration-300 relative overflow-hidden">
             <Background />
 
             <div className="relative z-10 w-full max-w-md px-4">
-                <div className="glass-card p-8 animate-scale shadow-neon">
+                <div className="glass-card bg-white/80 dark:bg-dark-card/70 p-6 sm:p-8 animate-scale shadow-card">
 
                     {/* ── Logo ── */}
                     <div className="text-center mb-8">
                         <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal-400 to-blue-500 flex items-center justify-center mx-auto mb-4 shadow-glow">
-                            <span className="text-white font-bold text-2xl">FE</span>
+                            <span className="text-white font-bold text-3xl">₹</span>
                         </div>
                         <h1 className="text-3xl font-bold gradient-text mb-2">FriendExpense</h1>
                         <p className="text-gray-600 dark:text-gray-400 text-sm">
@@ -95,7 +95,7 @@ const Auth = () => {
 
                     {/* ── Error banner ── */}
                     {error && (
-                        <div className="mb-5 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm text-center">
+                        <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm text-center">
                             {error}
                         </div>
                     )}
@@ -112,6 +112,7 @@ const Auth = () => {
                                 <input
                                     type="text"
                                     id="reg-name"
+                                    autoComplete="name"
                                     className="input-field"
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
@@ -127,6 +128,8 @@ const Auth = () => {
                             <input
                                 type="email"
                                 id="auth-email"
+                                autoComplete="email"
+                                inputMode="email"
                                 className="input-field"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
@@ -142,6 +145,7 @@ const Auth = () => {
                                 <input
                                     type={showPassword ? 'text' : 'password'}
                                     id="auth-password"
+                                    autoComplete={isLogin ? 'current-password' : 'new-password'}
                                     className="input-field pr-12"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
@@ -151,6 +155,7 @@ const Auth = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
                                 >
                                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -183,7 +188,7 @@ const Auth = () => {
                                 <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
                             </div>
                             <div className="relative flex justify-center text-sm">
-                                <span className="px-2 bg-white dark:bg-dark-card text-gray-500">Or continue with</span>
+                                <span className="px-3 bg-white dark:bg-[#131c2e] rounded-full text-gray-500">Or continue with</span>
                             </div>
                         </div>
                         <div className="flex justify-center">
@@ -212,7 +217,7 @@ const Auth = () => {
 
                 <div className="text-center mt-6">
                     <p className="text-gray-400 dark:text-gray-500 text-xs">
-                        Split expenses effortlessly with friends
+                        Split bills with friends · Track who owes whom · Settle up in one tap
                     </p>
                 </div>
             </div>
